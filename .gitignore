@@ -1,0 +1,12 @@
+# dati e configurazioni dei singoli progetti (manifest, metadati, config)
+Projects/
+
+# output di ena_prepare.sh / ena_submit.sh
+ENA_out/
+webin_out/
+*.log
+
+# credenziali e programmi scaricati
+.netrc
+*password*
+*.jar
