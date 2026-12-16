@@ -7,7 +7,7 @@ Partendo dai manifest QIIME prepara il foglio Sample, i manifest Webin-CLI per o
 `report.txt` con i problemi trovati (campioni senza metadati, campioni con un solo marcatore).
 Poi segui i passi 1, 2 e 4. `ena_prepare.sh` richiama i due script dei passi 2 e 3, che si possono usare anche da soli.
 
-**Manifest QIIME** da una cartella di fastq: `cd cartella && bash make_qiime_manifest.sh` (es. `-p ITS -f 3 -o manifest_ITS.tsv`: solo i file con "ITS" nel nome, sample-id = 3° campo separato da "_").
+**Manifest QIIME** da una cartella di fastq: `cd cartella && bash ~/ENA_submission/make_qiime_manifest.sh` (es. `-p ITS -f 3 -o manifest_ITS.tsv`: solo i file con "ITS" nel nome, sample-id = 3° campo separato da "_").
 
 1. **Study**: registralo dal portale Webin (Register Study) e annota l'accession `PRJEB…`.
 2. **Sample**: scarica dal portale il template della checklist, poi riempilo con `bash ena_sample_sheet.sh` e caricalo dal portale (Register Samples > Upload). Un campione biologico corrisponde a un solo Sample, anche se ha sia 16S sia ITS.
@@ -17,6 +17,9 @@ Poi segui i passi 1, 2 e 4. `ena_prepare.sh` richiama i due script dei passi 2 e
 Requisiti: bash e awk, Java ≥ 17 e `webin-cli.jar`
 (https://github.com/enasequence/webin-cli/releases). Niente sudo.
 Ogni script mostra il suo aiuto con `-h`.
+
+Per lanciare gli script da qualunque cartella scrivendo solo il nome, aggiungi la cartella al PATH (una volta sola):
+`echo 'export PATH="$HOME/ENA_submission:$PATH"' >> ~/.bashrc && source ~/.bashrc`
 
 Password: `ena_submit.sh` la chiede con `read -s`, quindi non finisce nella history né su disco.
 Webin-CLI però la accetta solo come argomento, quindi mentre gira è visibile in `ps`.
