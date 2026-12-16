@@ -3,7 +3,8 @@
 # di una cartella (default: la cartella corrente). I percorsi sono assoluti.
 #
 # Uso:
-#   bash make_qiime_manifest.sh [opzioni] [CARTELLA]
+#   bash ~/ENA_submission/make_qiime_manifest.sh [opzioni] [CARTELLA]
+#   (o solo make_qiime_manifest.sh se la cartella degli script è nel PATH)
 #
 # Opzioni:
 #   -o FILE     file di uscita (default: manifest.tsv nella cartella corrente)
@@ -16,8 +17,8 @@
 # Coppie riconosciute: _R1_/_R2_ (es. _R1_001.fastq.gz), _R1/_R2, _1/_2, .R1/.R2, .1/.2
 #
 # Esempi:
-#   cd /dati/consegna && bash make_qiime_manifest.sh
-#   bash make_qiime_manifest.sh -p ITS -f 3 -o manifest_ITS.tsv     # ORD01_ITS_S001_L1_1.fastq.gz -> S001
+#   cd /dati/consegna && bash ~/ENA_submission/make_qiime_manifest.sh
+#   make_qiime_manifest.sh -p ITS -f 3 -o manifest_ITS.tsv     # ORD01_ITS_S001_L1_1.fastq.gz -> S001
 set -euo pipefail
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit "${1:-1}"; }
