@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Crea un manifest Webin-CLI (context "reads") per ogni campione, partendo da
-# un manifest QIIME2 (sample-id <TAB> forward-absolute-filepath <TAB>
-# reverse-absolute-filepath). Webin-CLI calcola da solo gli md5 e carica i
-# file: il "run file" del portale non serve.
+# uno o più manifest QIIME2 (tsv, csv o txt, colonne in qualsiasi ordine: vedi
+# manifest_to_tsv.sh). Webin-CLI calcola da solo gli md5 e carica i file: il
+# "run file" del portale non serve.
 #
 # Esempio (16S):
 #   bash ena_make_manifests.sh --qiime-manifest manifest_16S.tsv \
@@ -11,7 +11,7 @@
 #       --sample-prefix PROGETTO_ --outdir manifests_16S
 #
 # Opzioni:
-#   --qiime-manifest FILE   (obbligatorio)
+#   --qiime-manifest FILE   (obbligatorio) ripetibile, o più file separati da virgola
 #   --study PRJEB...        (obbligatorio) accession o alias dello Study
 #   --marker ETICHETTA      (obbligatorio) finisce nel NAME, es. 16S, ITS2
 #   --instrument "..."      (obbligatorio) valore permesso da ENA, es. "Illumina MiSeq"
@@ -29,11 +29,11 @@ set -euo pipefail
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 1; }
 
-QM="" STUDY="" MARKER="" INSTR="" INSERT="" OUTDIR="" DESC="" SPREFIX="" NPREFIX="" SMAP=""
+QMS=() STUDY="" MARKER="" INSTR="" INSERT="" OUTDIR="" DESC="" SPREFIX="" NPREFIX="" SMAP=""
 LSOURCE=METAGENOMIC LSEL=PCR LSTRAT=AMPLICON CHECK=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --qiime-manifest)    QM=$2;      shift 2;;
+    --qiime-manifest)    IFS=',' read -ra _q <<< "$2"; QMS+=("${_q[@]}"); shift 2;;
     --study)             STUDY=$2;   shift 2;;
     --marker)            MARKER=$2;  shift 2;;
     --instrument)        INSTR=$2;   shift 2;;
@@ -51,27 +51,24 @@ while [[ $# -gt 0 ]]; do
     *) echo "Opzione sconosciuta: $1" >&2; usage;;
   esac
 done
-[[ -n $QM && -n $STUDY && -n $MARKER && -n $INSTR && -n $INSERT && -n $OUTDIR ]] || usage
+[[ ${#QMS[@]} -gt 0 && -n $STUDY && -n $MARKER && -n $INSTR && -n $INSERT && -n $OUTDIR ]] || usage
 [[ $INSERT =~ ^[0-9]+$ ]] || { echo "ERRORE: --insert-size deve essere un numero" >&2; exit 1; }
-[[ -f $QM ]] || { echo "ERRORE: file non trovato: $QM" >&2; exit 1; }
+HERE=$(cd "$(dirname "$0")" && pwd)
+QM=$(mktemp); trap 'rm -f "$QM"' EXIT
+bash "$HERE/manifest_to_tsv.sh" "${QMS[@]}" > "$QM"
 
 # accession dei Sample (opzionale)
 declare -A ACC=()
 if [[ -n $SMAP ]]; then
   while IFS=$'\t,' read -r alias acc _; do
-    alias=${alias//$'\r'/}; acc=${acc//$'\r'/}
     [[ $acc =~ ^(ERS|SAMEA|SRS|DRS) ]] && ACC[$alias]=$acc
-  done < "$SMAP"
+  done < <(sed 's/\r$//' "$SMAP" | tr '\r' '\n')
 fi
 
 mkdir -p "$OUTDIR"
 n=0; warn=0
-# separatore: tab oppure virgola, deciso dalla prima riga
-if head -1 "$QM" | grep -q $'\t'; then SEP=$'\t'; else SEP=','; fi
-
-while IFS="$SEP" read -r sid fwd rev _; do
-  sid=${sid//$'\r'/}; fwd=${fwd//$'\r'/}; rev=${rev//$'\r'/}
-  [[ -z $sid || $sid == \#* || $sid == sample-id ]] && continue
+while IFS=$'\t' read -r sid fwd rev; do
+  [[ $sid == sample-id ]] && continue
   if (( CHECK )); then
     for f in "$fwd" "$rev"; do
       [[ -f $f ]] || { echo "ATTENZIONE: $sid: file assente $f" >&2; warn=$((warn+1)); }

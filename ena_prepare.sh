@@ -3,6 +3,7 @@
 #   - OUTDIR/samples_ENA.tsv         foglio Sample da caricare dal portale
 #                                    (solo i campioni presenti in almeno un manifest)
 #   - OUTDIR/manifests_<marcatore>/  un manifest Webin-CLI per campione
+#   - OUTDIR/manifest_QIIME_<marcatore>.tsv  i manifest QIIME del marcatore uniti e ripuliti
 #   - OUTDIR/report.txt              campioni senza metadati, campioni con un solo marcatore
 #
 # Uso:  bash ena_prepare.sh mia_config.sh      (modello: ena_config_esempio.sh)
@@ -38,12 +39,16 @@ ALL_IDS="$OUTDIR/.campioni_tutti.txt"; : > "$ALL_IDS"
 declare -A IDS_OF=()
 for entry in "${MARKERS[@]}"; do
   IFS='|' read -r label qm instr ins desc <<< "$entry"
-  [[ -f $qm ]] || { echo "ERRORE: manifest QIIME non trovato per $label: $qm" >&2; exit 1; }
+  # uno o più manifest (separati da virgola), in qualsiasi formato: li unisco in uno solo
+  IFS=',' read -ra qfiles <<< "$qm"
+  norm="$OUTDIR/manifest_QIIME_$label.tsv"
+  echo "== Manifest QIIME $label" >&2
+  bash "$HERE/manifest_to_tsv.sh" "${qfiles[@]}" > "$norm"
   ids="$OUTDIR/.campioni_$label.txt"
-  tail -n +2 "$qm" | tr -d '\r' | cut -d$'\t' -f1 | tr ',' '\t' | cut -f1 | grep -v -e '^$' -e '^#' | sort -u > "$ids"
+  tail -n +2 "$norm" | cut -f1 | sort -u > "$ids"
   IDS_OF[$label]=$ids
   cat "$ids" >> "$ALL_IDS"
-  echo "$label: $(wc -l < "$ids") campioni ($qm)" >> "$REPORT"
+  echo "$label: $(wc -l < "$ids") campioni (${qfiles[*]})" >> "$REPORT"
 done
 sort -u -o "$ALL_IDS" "$ALL_IDS"
 echo "Totale campioni distinti: $(wc -l < "$ALL_IDS")" >> "$REPORT"
@@ -86,7 +91,7 @@ echo >> "$REPORT"
 for entry in "${MARKERS[@]}"; do
   IFS='|' read -r label qm instr ins desc <<< "$entry"
   echo "== Manifest $label" >&2
-  margs=(--qiime-manifest "$qm" --study "$STUDY" --marker "$label" --instrument "$instr"
+  margs=(--qiime-manifest "$OUTDIR/manifest_QIIME_$label.tsv" --study "$STUDY" --marker "$label" --instrument "$instr"
          --insert-size "$ins" --description "$desc" --sample-prefix "$ALIAS_PREFIX"
          --library-source "$LIBRARY_SOURCE" --library-selection "$LIBRARY_SELECTION"
          --library-strategy "$LIBRARY_STRATEGY" --outdir "$OUTDIR/manifests_$label")
